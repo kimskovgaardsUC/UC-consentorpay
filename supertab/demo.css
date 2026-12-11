@@ -72,3 +72,8 @@ details summary { cursor: pointer; font-size: 14px; color: var(--n500); }
 .note { background: #E8F6FF; border-left: 4px solid var(--blue); padding: 10px 14px; border-radius: 4px; font-size: 15px; }
 
 footer { max-width: 1080px; margin: 0 auto; padding: 20px; font-size: 12px; color: var(--n400); border-top: 1px solid var(--n200); }
+.tag { display: inline-block; font: 700 11px "Roboto Condensed", Arial, sans-serif; text-transform: uppercase; letter-spacing: .5px; padding: 2px 7px; border-radius: 4px; vertical-align: middle; }
+.tag.pub { background: #E3F6EC; color: #1E7A47; }
+.tag.np { background: #FFF1D6; color: #8A5A00; }
+.apis { font-size: 14px; margin: 6px 0 4px; padding-left: 18px; }
+.apis li { font-size: 14px; margin: 2px 0; }

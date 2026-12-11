@@ -63,7 +63,7 @@
         } else if (e.detail.type === 'no-access') {
             msg.textContent = 'No active Supertab access found for this account.';
         } else if (e.detail.type === 'error') {
-            msg.textContent = 'Login failed: ' + e.detail.message;
+            msg.textContent = 'Login failed: ' + e.detail.data;
         }
     });
     </script>

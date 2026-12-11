@@ -8,8 +8,7 @@
     <!-- 1. Supertab connector: synchronous, BEFORE the CMP script -->
     <script src="uc-supertab.js"
             data-client-id="test_client.55b17d66-91d7-446c-a949-06f6ab7316ec"
-            data-offering-id="offering.2ea17398-8408-438b-bc03-7b87338cfadd"
-            data-merchant-name="UC Daily"></script>
+            data-offering-id="offering.2ea17398-8408-438b-bc03-7b87338cfadd"></script>
 
     <!-- 2. Usercentrics CMP (Consent or Pay enabled in the Admin UI) -->
     <script src="https://web.cmp.usercentrics.eu/tcf/stub.js"></script>
@@ -84,8 +83,7 @@
         var active = ent && Date.parse(ent.expires) > Date.now();
         document.getElementById('access-status').className = 'status ' + (active ? 'on' : 'off');
         document.getElementById('access-text').textContent = active
-            ? 'Supertab access until ' + new Date(ent.expires).toLocaleString() +
-              (ent.verified ? '. The banner is hidden.' : ' (provisional until you log in). The banner is hidden.')
+            ? 'Supertab access until ' + new Date(ent.expires).toLocaleString() + '. The banner is hidden.'
             : 'No Supertab access in this browser. The banner shows.';
     }
     function addLog(line) {
