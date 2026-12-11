@@ -3,10 +3,9 @@
   'use strict';
 
   // ---- 1. Configuration
-  var tag = document.currentScript;
-  var CLIENT_ID = tag.getAttribute('data-client-id');
-  var OFFERING_ID = tag.getAttribute('data-offering-id');
-  var RECHECK_MINUTES = Number(tag.getAttribute('data-recheck-minutes') || 60);
+  var CLIENT_ID = 'test_client.xxxx';   // Supertab: Organization > Websites > "..."
+  var OFFERING_ID = 'offering.xxxx';    // Supertab: Offerings, from the page URL
+  var RECHECK_MINUTES = 60;             // how often access is re-checked with Supertab
   var SUBSCRIBE_HASH = '#supertab-subscribe';
   var LOGIN_HASH = '#supertab-login';
   var STORAGE_KEY = 'ucSupertabEntitlement';
@@ -126,14 +125,18 @@
   }
 
   // ---- 8. Banner links
-  function route() {
+  function route(onLoad) {
     var hash = location.hash;
     if (hash !== SUBSCRIBE_HASH && hash !== LOGIN_HASH) return;
     history.replaceState(null, '', location.pathname + location.search);
-    if (hash === SUBSCRIBE_HASH) subscribe(); else login();
+    var flow = hash === SUBSCRIBE_HASH ? subscribe() : login();
+    var from = onLoad && document.referrer ? new URL(document.referrer) : null;
+    if (from && from.origin === location.origin && from.pathname !== location.pathname) {
+      flow.then(function () { location.href = from.href; });
+    }
   }
-  window.addEventListener('hashchange', route);
-  route();
+  window.addEventListener('hashchange', function () { route(false); });
+  route(true);
 
   // ---- 9. Re-check access on later page loads
   var cached = readAccess();

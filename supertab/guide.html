@@ -38,32 +38,198 @@
             <p>Implementation &rarr; Consent or Pay:</p>
             <table>
                 <tr><th>Field</th><th>Value</th></tr>
-                <tr><td>Reject and Subscribe URL</td><td><code>#supertab-subscribe</code> <span class="tag np">Not documented</span></td></tr>
-                <tr><td>Login URL</td><td><code>#supertab-login</code> <span class="tag np">Not documented</span></td></tr>
+                <tr><td>Reject and Subscribe URL</td><td><code>https://www.yoursite.com/#supertab-subscribe</code> <span class="tag np">Not documented</span></td></tr>
+                <tr><td>Login URL</td><td><code>https://www.yoursite.com/#supertab-login</code> <span class="tag np">Not documented</span></td></tr>
                 <tr><td>Include TCF signal for paying users</td><td>Your choice. Decides whether ads with a TCF signal are shown to paying readers.</td></tr>
             </table>
-            <p>If the Admin UI does not accept a value that starts with <code>#</code>, use your page URL plus the hash, for example <code>https://www.yoursite.com/#supertab-subscribe</code>. The reader then lands on that page, and the Supertab window may need one extra click.</p>
+            <p>Any page of your site that loads the script works as the URL. Readers on that page stay on it. Readers on other pages pass through it and return to their article after checkout or login. On those pages the Supertab window may need one extra click ("Continue"), because the click in the banner happened on the previous page.</p>
 
-            <h2>3. Host the script</h2>
-            <p>Download <a href="uc-supertab.js" download>uc-supertab.js</a> and upload it to your own server, for example <code>https://www.yoursite.com/js/uc-supertab.js</code>.</p>
-
-            <h2>4. Add it to every page</h2>
-            <p>Directly above the Usercentrics script tag, with your file location and your two IDs. Synchronous: no <code>async</code>, no <code>defer</code>.</p>
-            <div class="codebox"><button class="btn copy" onclick="copyCode(this)">Copy</button><pre><code>&lt;script src="https://www.yoursite.com/js/uc-supertab.js"
-        data-client-id="test_client.xxxx"
-        data-offering-id="offering.xxxx"&gt;&lt;/script&gt;
-
-&lt;script src="https://web.cmp.usercentrics.eu/tcf/stub.js"&gt;&lt;/script&gt;
-&lt;script id="usercentrics-cmp" src="https://web.cmp.usercentrics.eu/ui/loader.js"
-        data-settings-id="YOUR_SETTINGS_ID" async&gt;&lt;/script&gt;</code></pre></div>
+            <h2>3. Add the snippet to every page</h2>
+            <p>Paste it in the <code>&lt;head&gt;</code> of every page, in place of your current Usercentrics tags, before any other tag. Replace the three values. The snippet loads Supertab.js itself, only when it is needed, so there is no separate Supertab tag.</p>
             <table>
-                <tr><th>Attribute</th><th>Default</th><th></th></tr>
-                <tr><td><code>data-client-id</code></td><td>required</td><td>Supertab Website client ID</td></tr>
-                <tr><td><code>data-offering-id</code></td><td>required</td><td>Offering sold from the banner</td></tr>
-                <tr><td><code>data-recheck-minutes</code></td><td>60</td><td>How often access is re-checked with Supertab</td></tr>
+                <tr><th>Value</th><th>Where to find it</th></tr>
+                <tr><td><code>test_client.xxxx</code></td><td>Step 1.3</td></tr>
+                <tr><td><code>offering.xxxx</code></td><td>Step 1.2</td></tr>
+                <tr><td><code>YOUR_SETTINGS_ID</code></td><td>Usercentrics Admin UI, your configuration</td></tr>
             </table>
+            <div class="codebox"><button class="btn copy" onclick="copyCode(this)">Copy</button><pre><code>&lt;!-- Supertab x Usercentrics Consent or Pay --&gt;
+&lt;script&gt;
+/*! Usercentrics Consent or Pay x Supertab connector (test version) */
+(function () {
+  &#x27;use strict&#x27;;
 
-            <h2>5. Test</h2>
+  // ---- 1. Configuration
+  var CLIENT_ID = &#x27;test_client.xxxx&#x27;;   // Supertab: Organization &gt; Websites &gt; &quot;...&quot;
+  var OFFERING_ID = &#x27;offering.xxxx&#x27;;    // Supertab: Offerings, from the page URL
+  var RECHECK_MINUTES = 60;             // how often access is re-checked with Supertab
+  var SUBSCRIBE_HASH = &#x27;#supertab-subscribe&#x27;;
+  var LOGIN_HASH = &#x27;#supertab-login&#x27;;
+  var STORAGE_KEY = &#x27;ucSupertabEntitlement&#x27;;
+
+  function emit(type, detail) {
+    window.dispatchEvent(new CustomEvent(&#x27;ucSupertab&#x27;, { detail: { type: type, data: detail || null } }));
+  }
+
+  // ---- 2. Hide the banner for readers with active access
+  function readAccess() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) { return null; }
+  }
+  function isActive(access) {
+    return !!(access &amp;&amp; Date.parse(access.expires) &gt; Date.now());
+  }
+  if (isActive(readAccess())) {
+    window.UC_UI_SUPPRESS_CMP_DISPLAY = true;
+  }
+
+  // ---- 3. Wait for the CMP
+  function cmp() {
+    return new Promise(function (resolve) {
+      window.addEventListener(&#x27;UC_UI_INITIALIZED&#x27;, function () { resolve(window.__ucCmp); }, { once: true });
+      if (window.__ucCmp) {
+        window.__ucCmp.isInitialized().then(function (ready) { if (ready) resolve(window.__ucCmp); });
+      }
+    });
+  }
+
+  // ---- 4. Load Supertab.js on demand
+  var supertab = null;
+  function getSupertab() {
+    if (!supertab) {
+      supertab = new Promise(function (resolve, reject) {
+        var s = document.createElement(&#x27;script&#x27;);
+        s.src = &#x27;https://js.supertab.co/v3/supertab.global.js&#x27;;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      }).then(function () {
+        return window.loadSupertab();
+      }).then(function (mod) {
+        return new mod.Supertab({ clientId: CLIENT_ID });
+      });
+    }
+    return supertab;
+  }
+  function withTimeout(promise, ms) {
+    return Promise.race([promise, new Promise(function (_, reject) {
+      setTimeout(function () { reject(new Error(&#x27;Supertab did not respond&#x27;)); }, ms);
+    })]);
+  }
+
+  // ---- 5. Check, grant and revoke access
+  function firstActive(entitlements) {
+    return [].concat(entitlements || []).filter(function (e) { return e &amp;&amp; e.hasEntitlement; })[0] || null;
+  }
+  function checkAccess(st) {
+    return st.api.retrieveSite().then(function (site) {
+      return Promise.all(site.contentKeys.map(function (key) {
+        return st.api.checkEntitlement({ contentKey: key });
+      }));
+    }).then(firstActive);
+  }
+  function saveAccess(e) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ contentKey: e.contentKey, expires: e.expires, checkedAt: Date.now() }));
+  }
+  function grant(e) {
+    saveAccess(e);
+    return cmp().then(function (c) {
+      return c.denyAllConsents()
+        .then(function () { return c.saveConsents(&#x27;EXPLICIT&#x27;); })
+        .then(function () { return c.closeCmp(); });
+    }).then(function () { emit(&#x27;access&#x27;, e); });
+  }
+  function revoke() {
+    localStorage.removeItem(STORAGE_KEY);
+    emit(&#x27;revoked&#x27;);
+    return cmp().then(function (c) { return c.showFirstLayer(); });
+  }
+  function backToBanner(type, detail) {
+    emit(type, detail);
+    return cmp().then(function (c) { return c.showFirstLayer(); });
+  }
+
+  // ---- 6. Subscribe
+  function subscribe() {
+    cmp().then(function (c) { c.closeCmp(); });
+    var widget;
+    return getSupertab().then(function (st) {
+      return withTimeout(st.createPurchase({ offeringId: OFFERING_ID }), 10000);
+    }).then(function (w) {
+      widget = w;
+      return w.startPurchase();
+    }).then(function (result) {
+      widget.destroy();
+      var completed = result.purchase &amp;&amp; result.purchase.status === &#x27;completed&#x27;;
+      var e = firstActive(completed ? result.purchase.entitlementStatus : null) || firstActive(result.priorEntitlement);
+      if (e) return grant(e);
+      if (completed) return getSupertab().then(checkAccess).then(function (e2) { return e2 ? grant(e2) : backToBanner(&#x27;no-access&#x27;); });
+      return backToBanner(&#x27;abandoned&#x27;);
+    }).catch(function (err) { return backToBanner(&#x27;error&#x27;, String(err)); });
+  }
+
+  // ---- 7. Log in
+  function login() {
+    cmp().then(function (c) { c.closeCmp(); });
+    var st;
+    return getSupertab().then(function (s) {
+      st = s;
+      return st.auth.start({ screenHint: &#x27;login&#x27; });
+    }).then(function (session) {
+      return session ? checkAccess(st) : null;
+    }).then(function (e) {
+      return e ? grant(e) : backToBanner(&#x27;no-access&#x27;);
+    }).catch(function (err) { return backToBanner(&#x27;error&#x27;, String(err)); });
+  }
+
+  // ---- 8. Banner links
+  function route(onLoad) {
+    var hash = location.hash;
+    if (hash !== SUBSCRIBE_HASH &amp;&amp; hash !== LOGIN_HASH) return;
+    history.replaceState(null, &#x27;&#x27;, location.pathname + location.search);
+    var flow = hash === SUBSCRIBE_HASH ? subscribe() : login();
+    var from = onLoad &amp;&amp; document.referrer ? new URL(document.referrer) : null;
+    if (from &amp;&amp; from.origin === location.origin &amp;&amp; from.pathname !== location.pathname) {
+      flow.then(function () { location.href = from.href; });
+    }
+  }
+  window.addEventListener(&#x27;hashchange&#x27;, function () { route(false); });
+  route(true);
+
+  // ---- 9. Re-check access on later page loads
+  var cached = readAccess();
+  if (cached &amp;&amp; (!isActive(cached) || Date.now() - cached.checkedAt &gt; RECHECK_MINUTES * 60000)) {
+    getSupertab().then(function (st) {
+      return st.auth.start({ silently: true }).then(function (session) {
+        if (!session) {
+          if (!isActive(cached)) localStorage.removeItem(STORAGE_KEY);
+          return;
+        }
+        return checkAccess(st).then(function (e) {
+          if (e &amp;&amp; isActive(cached)) return saveAccess(e);
+          if (e) return grant(e);
+          return revoke();
+        });
+      });
+    }).catch(function () { /* keep the cached state */ });
+  }
+
+  // ---- 10. Page API
+  window.ucSupertab = {
+    subscribe: subscribe,
+    login: login,
+    getEntitlement: readAccess,
+    reset: function () {
+      localStorage.removeItem(STORAGE_KEY);
+      return getSupertab().then(function (st) { return st.auth.reset(); }).catch(function () {});
+    }
+  };
+})();
+&lt;/script&gt;
+
+&lt;!-- Usercentrics CMP --&gt;
+&lt;script src=&quot;https://web.cmp.usercentrics.eu/tcf/stub.js&quot;&gt;&lt;/script&gt;
+&lt;script id=&quot;usercentrics-cmp&quot; src=&quot;https://web.cmp.usercentrics.eu/ui/loader.js&quot; data-settings-id=&quot;YOUR_SETTINGS_ID&quot; async&gt;&lt;/script&gt;</code></pre></div>
+
+            <h2>4. Test</h2>
             <ol>
                 <li>Private window: the banner shows.</li>
                 <li>"Reject and Subscribe" &rarr; sign up in the Supertab window &rarr; card <code>4242 4242 4242 4242</code>, any future date, any CVC.</li>
@@ -71,11 +237,10 @@
                 <li>Second browser: "Log in" in the banner with the same Supertab account &rarr; banner closes.</li>
             </ol>
 
-            <h2>6. The script, step by step</h2>
-            <h3>1. Configuration</h3><p>Reads the two Supertab IDs from the script tag. The two hash values are what you enter in the Admin UI (step 2).</p><ul class="apis"></ul><div class="codebox"><button class="btn copy" onclick="copyCode(this)">Copy</button><pre><code>var tag = document.currentScript;
-var CLIENT_ID = tag.getAttribute(&#x27;data-client-id&#x27;);
-var OFFERING_ID = tag.getAttribute(&#x27;data-offering-id&#x27;);
-var RECHECK_MINUTES = Number(tag.getAttribute(&#x27;data-recheck-minutes&#x27;) || 60);
+            <h2>5. The snippet, step by step</h2>
+            <h3>1. Configuration</h3><p>Your two Supertab IDs, and the two hash values you entered in the Admin UI (step 2).</p><ul class="apis"></ul><div class="codebox"><button class="btn copy" onclick="copyCode(this)">Copy</button><pre><code>var CLIENT_ID = &#x27;test_client.xxxx&#x27;;   // Supertab: Organization &gt; Websites &gt; &quot;...&quot;
+var OFFERING_ID = &#x27;offering.xxxx&#x27;;    // Supertab: Offerings, from the page URL
+var RECHECK_MINUTES = 60;             // how often access is re-checked with Supertab
 var SUBSCRIBE_HASH = &#x27;#supertab-subscribe&#x27;;
 var LOGIN_HASH = &#x27;#supertab-login&#x27;;
 var STORAGE_KEY = &#x27;ucSupertabEntitlement&#x27;;
@@ -174,14 +339,18 @@ function backToBanner(type, detail) {
   }).then(function (e) {
     return e ? grant(e) : backToBanner(&#x27;no-access&#x27;);
   }).catch(function (err) { return backToBanner(&#x27;error&#x27;, String(err)); });
-}</code></pre></div><h3>8. Banner links</h3><p>The banner sets <code>#supertab-subscribe</code> or <code>#supertab-login</code> in the address bar. The script reacts, removes the hash so the next click works again, and starts the flow. A link opened from another page with the hash works the same way on load.</p><ul class="apis"><li><span class="tag np">Not documented</span> A hash value in the Reject and Subscribe URL and Login URL fields. The fields are documented as redirect URLs. The CMP follows them as a same-page navigation, verified on CMP 4.37.0.</li></ul><div class="codebox"><button class="btn copy" onclick="copyCode(this)">Copy</button><pre><code>function route() {
+}</code></pre></div><h3>8. Banner links</h3><p>The banner link opens the URL from the Admin UI. On that page, only the hash changes: the script reacts, removes the hash so the next click works again, and starts the flow. On any other page of your site, the browser loads the Admin UI page first. The script then starts the flow on load and sends the reader back to the article afterwards.</p><ul class="apis"><li><span class="tag np">Not documented</span> A hash in the Reject and Subscribe URL and Login URL fields. The fields are documented as redirect URLs. The CMP follows them as a normal navigation, which keeps the page when only the hash differs. Verified on CMP 4.37.0.</li></ul><div class="codebox"><button class="btn copy" onclick="copyCode(this)">Copy</button><pre><code>function route(onLoad) {
   var hash = location.hash;
   if (hash !== SUBSCRIBE_HASH &amp;&amp; hash !== LOGIN_HASH) return;
   history.replaceState(null, &#x27;&#x27;, location.pathname + location.search);
-  if (hash === SUBSCRIBE_HASH) subscribe(); else login();
+  var flow = hash === SUBSCRIBE_HASH ? subscribe() : login();
+  var from = onLoad &amp;&amp; document.referrer ? new URL(document.referrer) : null;
+  if (from &amp;&amp; from.origin === location.origin &amp;&amp; from.pathname !== location.pathname) {
+    flow.then(function () { location.href = from.href; });
+  }
 }
-window.addEventListener(&#x27;hashchange&#x27;, route);
-route();</code></pre></div><h3>9. Re-check access on later page loads</h3><p>Every 60 minutes (or once access has expired) the script asks Supertab again. Still active: the expiry is updated, which also covers renewed subscriptions. Ended: the banner comes back. No Supertab session in this browser: the cached state is kept until it expires.</p><ul class="apis"><li><span class="tag pub">Public API</span> <code>auth.start({ silently: true })</code>, <a href="https://docs.supertab.co/supertab-js/reference/auth">docs</a></li></ul><div class="codebox"><button class="btn copy" onclick="copyCode(this)">Copy</button><pre><code>var cached = readAccess();
+window.addEventListener(&#x27;hashchange&#x27;, function () { route(false); });
+route(true);</code></pre></div><h3>9. Re-check access on later page loads</h3><p>Every 60 minutes (or once access has expired) the script asks Supertab again. Still active: the expiry is updated, which also covers renewed subscriptions. Ended: the banner comes back. No Supertab session in this browser: the cached state is kept until it expires.</p><ul class="apis"><li><span class="tag pub">Public API</span> <code>auth.start({ silently: true })</code>, <a href="https://docs.supertab.co/supertab-js/reference/auth">docs</a></li></ul><div class="codebox"><button class="btn copy" onclick="copyCode(this)">Copy</button><pre><code>var cached = readAccess();
 if (cached &amp;&amp; (!isActive(cached) || Date.now() - cached.checkedAt &gt; RECHECK_MINUTES * 60000)) {
   getSupertab().then(function (st) {
     return st.auth.start({ silently: true }).then(function (session) {
@@ -217,7 +386,6 @@ ucSupertab.login();           // open Supertab login from your own link</code></
 
             <h2>Limits</h2>
             <ul>
-                <li>Access is cached in localStorage. A reader who edits it hides the banner without paying. No consent is given in that case, so the effect is the same as blocking the CMP with an ad blocker: lost revenue, no compliance gap. Stricter option: remove the cached access when part 9 finds no Supertab session (readers then log in again after their session ends). Full proof needs a server-side check with the Supertab Merchant API.</li>
                 <li>One Supertab Website per domain.</li>
                 <li>The Supertab window opens from the click in the banner. Browsers that block it show a Supertab "Continue" link instead.</li>
                 <li>Supertab webhooks are not needed. Use them only to sync purchases into your own systems (server endpoint required).</li>
@@ -227,7 +395,7 @@ ucSupertab.login();           // open Supertab login from your own link</code></
             <p>Three stages. Each removes code from the script and the one undocumented dependency.</p>
             <table>
                 <tr><th>Stage</th><th>Admin UI</th><th>CMP change</th><th>Script change</th></tr>
-                <tr><td>Today</td><td>Redirect URL fields: <code>#supertab-subscribe</code>, <code>#supertab-login</code></td><td>None</td><td>This guide. Part 8 relies on the hash navigation <span class="tag np">Not documented</span></td></tr>
+                <tr><td>Today</td><td>Redirect URL fields: <code>https://www.yoursite.com/#supertab-subscribe</code>, <code>.../#supertab-login</code></td><td>None</td><td>This guide. Part 8 relies on the hash navigation <span class="tag np">Not documented</span></td></tr>
                 <tr><td>A. Event instead of redirect</td><td>Same fields, value <code>#onUcSupertabSubscribeClick</code> and <code>#onUcSupertabLoginClick</code></td><td>Apply the documented <code>#onUc&hellip;Click</code> anchor convention (today used for the privacy policy and imprint links) to the two Consent or Pay fields: no navigation, fire a window event. Verified: not supported for these fields in CMP 4.37.0.</td><td>Part 8 becomes two listeners:<br><code>addEventListener('onUcSupertabSubscribeClick', subscribe)</code><br><code>addEventListener('onUcSupertabLoginClick', login)</code></td></tr>
                 <tr><td>B. Subscriber API on web</td><td>No change</td><td>Web versions of the App SDK functions <code>notifySubscribeSuccess</code> and <code>notifySubscriptionLapsed</code></td><td>Part 5: <code>grant</code> calls <code>notifySubscribeSuccess()</code> instead of deny, save and close. <code>revoke</code> calls <code>notifySubscriptionLapsed()</code>.</td></tr>
                 <tr><td>C. Payment provider in the Admin UI</td><td>New fields: provider (Supertab), client ID, offering ID(s)</td><td>The CMP loads Supertab, opens checkout and login, and checks the entitlement before showing the banner</td><td>No script. The publisher only enters the IDs.</td></tr>
