@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log in - UC Daily</title>
+
+    <!-- Target for the CMP's "Log in" link in redirect mode. The banner is not shown on this page. -->
+    <script>var UC_UI_SUPPRESS_CMP_DISPLAY = true;</script>
+    <script src="uc-supertab.js"
+            data-client-id="test_client.REPLACE_ME"
+            data-offering-id="offering.REPLACE_ME"
+            data-mode="redirect"
+            data-debug="true"></script>
+    <script src="https://web.cmp.usercentrics.eu/tcf/stub.js"></script>
+    <script id="usercentrics-cmp" src="https://web.cmp.usercentrics.eu/ui/loader.js" data-settings-id="7EFOlAIKmt78Ob" async></script>
+
+    <style>
+        body { font-family: Arial, Helvetica, sans-serif; max-width: 400px; margin: 60px auto; padding: 0 16px; color: #222; }
+        nav a { margin-right: 12px; }
+        button { padding: 10px 16px; cursor: pointer; width: 100%; font-size: 14px; }
+        #msg { margin-top: 16px; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="index.html">Supertab demo</a> |
+        <a href="login.html">Log in</a>
+    </nav>
+
+    <h1>Already paid with Supertab?</h1>
+    <p>Log in with your Supertab account to get access without the consent banner on this browser.</p>
+    <button onclick="doLogin()">Log in with Supertab</button>
+    <div id="msg"></div>
+
+    <script>
+    // The Supertab login popup needs a click, so this page shows a button instead of starting on load.
+    function doLogin() { ucSupertab.login(); }
+    window.addEventListener('ucSupertab', function (e) {
+        var msg = document.getElementById('msg');
+        if (e.detail.type === 'access') {
+            msg.textContent = 'Access confirmed. Taking you back...';
+            setTimeout(function () { location.href = 'index.html'; }, 800);
+        } else if (e.detail.type === 'no-access') {
+            msg.textContent = 'No active Supertab access found for this account.';
+        } else if (e.detail.type === 'error') {
+            msg.textContent = 'Login failed: ' + e.detail.message;
+        }
+    });
+    </script>
+</body>
+</html>

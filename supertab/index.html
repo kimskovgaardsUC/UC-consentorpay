@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UC CMP Consent or Pay x Supertab - Demo</title>
+
+    <!-- 1. Supertab connector: synchronous, BEFORE the CMP script -->
+    <script src="uc-supertab.js"
+            data-client-id="test_client.REPLACE_ME"
+            data-offering-id="offering.REPLACE_ME"
+            data-merchant-name="UC Daily"
+            data-mode="overlay"
+            data-debug="true"></script>
+
+    <!-- 2. Usercentrics CMP (Consent or Pay enabled in the Admin UI) -->
+    <script src="https://web.cmp.usercentrics.eu/tcf/stub.js"></script>
+    <script id="usercentrics-cmp" src="https://web.cmp.usercentrics.eu/ui/loader.js" data-settings-id="7EFOlAIKmt78Ob" async></script>
+
+    <style>
+        body { font-family: Arial, Helvetica, sans-serif; max-width: 700px; margin: 40px auto; padding: 0 16px; color: #222; line-height: 1.5; }
+        nav a { margin-right: 12px; }
+        .panel { padding: 12px 16px; border-radius: 6px; margin: 20px 0; font-size: 14px; }
+        .on { background: #d4edda; color: #155724; }
+        .off { background: #f8d7da; color: #721c24; }
+        .warn { background: #fff3cd; color: #856404; }
+        .info { background: #f1f3f5; color: #333; }
+        code { font-size: 12px; word-break: break-all; }
+        button { padding: 8px 14px; margin: 4px 8px 4px 0; cursor: pointer; font-size: 14px; }
+        #log { font-family: monospace; font-size: 12px; white-space: pre-wrap; max-height: 180px; overflow: auto; }
+        footer { margin-top: 40px; font-size: 12px; color: #888; }
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="../index.html">Consent or Pay demo</a> |
+        <a href="index.html">Supertab demo</a> |
+        <a href="login.html">Log in</a> |
+        <a href="https://github.com/kimskovgaardsUC/UC-consentorpay/blob/main/supertab/GUIDE.md">Guide</a>
+    </nav>
+
+    <div id="config-warning" class="panel warn" hidden></div>
+    <div id="access-status" class="panel"></div>
+
+    <h1>UC Daily</h1>
+    <article>
+        <h2>Pay with Supertab instead of consenting</h2>
+        <p>This page connects the built-in Usercentrics Consent or Pay banner to Supertab. Click "Reject and Subscribe" in the banner: Supertab checkout opens on top of this page. After a completed test purchase the banner records the rejection, closes, and stays hidden on later page loads for as long as the Supertab access lasts.</p>
+        <p>Supertab runs in test mode here. Pay with the test card <code>4242 4242 4242 4242</code>, any future expiry date and any CVC.</p>
+    </article>
+
+    <div class="panel info">
+        <strong>Demo controls</strong><br>
+        <button onclick="ucSupertab.subscribe()">Open Supertab checkout</button>
+        <button onclick="ucSupertab.login()">Log in with Supertab</button>
+        <button onclick="window.__ucCmp && __ucCmp.showSecondLayer()">Privacy settings</button>
+        <button onclick="resetDemo()">Reset demo</button>
+        <p style="margin:8px 0 0">Redirect mode link for the Admin UI ("Reject and Subscribe" URL):<br><code id="hosted-url"></code></p>
+    </div>
+
+    <h3>Event log</h3>
+    <div id="log" class="panel info"></div>
+
+    <footer>
+        <img src="https://usercentrics.com/wp-content/uploads/2020/04/190208-UCS-Logo-800px.png" alt="uc-logo" height="20">
+        <p>Test implementation. Supertab test mode, no real payments. The entitlement is cached in this browser's localStorage (key <code>ucSupertabEntitlement</code>).</p>
+    </footer>
+
+    <script>
+    function renderStatus() {
+        var ent = ucSupertab.getEntitlement();
+        var el = document.getElementById('access-status');
+        var active = ent && Date.parse(ent.expires) > Date.now();
+        if (active) {
+            el.className = 'panel on';
+            el.textContent = 'Supertab access active until ' + new Date(ent.expires).toLocaleString() +
+                (ent.verified ? ' (confirmed by Supertab)' : ' (provisional, from the hosted checkout return, confirmed after login)') +
+                '. Consent or Pay banner suppressed.';
+        } else {
+            el.className = 'panel off';
+            el.textContent = 'No Supertab access in this browser. The Consent or Pay banner shows.';
+        }
+        var cfg = ucSupertab.config;
+        document.getElementById('hosted-url').textContent = ucSupertab.hostedPurchaseUrl();
+        if (/REPLACE_ME/.test(cfg.clientId + cfg.offeringId)) {
+            var w = document.getElementById('config-warning');
+            w.hidden = false;
+            w.textContent = 'Supertab client ID and offering ID are not set yet. The banner interception works, the Supertab checkout will fail and fall back to the hosted purchase page.';
+        }
+    }
+    function addLog(line) {
+        var el = document.getElementById('log');
+        el.textContent = new Date().toLocaleTimeString() + '  ' + line + '\n' + el.textContent;
+    }
+    function resetDemo() {
+        ucSupertab.reset().then(function () { location.reload(); });
+    }
+    window.addEventListener('ucSupertab', function (e) {
+        addLog('ucSupertab: ' + JSON.stringify(e.detail));
+        renderStatus();
+    });
+    window.addEventListener('UC_UI_CMP_EVENT', function (e) { addLog('UC_UI_CMP_EVENT: ' + JSON.stringify(e.detail)); });
+    renderStatus();
+    </script>
+</body>
+</html>
