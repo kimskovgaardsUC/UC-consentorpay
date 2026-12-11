@@ -23,106 +23,100 @@
     <main class="page single">
         <div class="guide">
             <div class="kicker">Usercentrics x Supertab</div>
-            <h1>Consent or Pay with Supertab</h1>
-            <p class="lede">Readers who click "Reject and Subscribe" in the Usercentrics banner pay with Supertab. The banner then stays hidden for as long as their access lasts. Setup is one script tag and three settings.</p>
+            <h1>Consent or Pay with Supertab: implementation</h1>
+            <p>"Reject and Subscribe" opens Supertab checkout on top of the page. Paying readers do not see the banner while their access is active. Requires Usercentrics CMP v3 (web) with Consent or Pay enabled, and a Supertab merchant account.</p>
 
-            <h2>Before you start</h2>
-            <ul>
-                <li>Usercentrics CMP (web) with Consent or Pay enabled in the Admin UI.</li>
-                <li>A Supertab merchant account: <a href="https://business.supertab.co">business.supertab.co</a>. Test mode works before the identity check is done.</li>
-            </ul>
-
-            <h2>Step 1: Supertab</h2>
+            <h2>1. Supertab Business Portal</h2>
             <ol>
-                <li>In the Business Portal, go to <strong>Organization → Websites</strong> and create a Website. Use the root URL of your domain, for example <code>https://yoursite.com</code>.</li>
-                <li>Under <strong>Offerings</strong>, create what readers buy: a subscription or a time pass. Open it and copy the offering ID from the page address: <code>.../offerings/<strong>offering.xxxx</strong>/subscription</code>.</li>
-                <li>Back in <strong>Organization → Websites</strong>, click <strong>"..."</strong> next to your Website and copy the test client ID (<code>test_client.xxxx</code>). Replace it with the live client ID when you go live.</li>
+                <li><strong>Organization → Websites</strong>: create a Website with the root URL of your domain (<code>https://yoursite.com</code>).</li>
+                <li><strong>Offerings</strong>: create a subscription or time pass. Copy the offering ID from the page URL: <code>.../offerings/offering.xxxx/...</code></li>
+                <li><strong>Organization → Websites → "..."</strong>: copy the test client ID (<code>test_client.xxxx</code>). Switch to the live client ID after the identity check.</li>
             </ol>
 
-            <h2>Step 2: Add the script</h2>
-            <p>Paste this directly above your Usercentrics script tag and fill in the two IDs from step 1.</p>
+            <h2>2. Page</h2>
+            <p>Insert directly above the Usercentrics script tag. Synchronous: no <code>async</code>, no <code>defer</code>.</p>
             <div class="codebox">
                 <button class="btn copy" onclick="copyCode(this)">Copy</button>
 <pre><code>&lt;script src="https://kimskovgaardsuc.github.io/UC-consentorpay/supertab/uc-supertab.js"
         data-client-id="test_client.xxxx"
-        data-offering-id="offering.xxxx"&gt;&lt;/script&gt;</code></pre>
-            </div>
-            <p>The script must run before the banner loads, so do not add <code>async</code> or <code>defer</code>. Your page head then looks like this:</p>
-            <div class="codebox">
-                <button class="btn copy" onclick="copyCode(this)">Copy</button>
-<pre><code>&lt;!-- 1. Supertab connector --&gt;
-&lt;script src="https://kimskovgaardsuc.github.io/UC-consentorpay/supertab/uc-supertab.js"
-        data-client-id="test_client.xxxx"
         data-offering-id="offering.xxxx"&gt;&lt;/script&gt;
 
-&lt;!-- 2. Usercentrics CMP, as today --&gt;
 &lt;script src="https://web.cmp.usercentrics.eu/tcf/stub.js"&gt;&lt;/script&gt;
 &lt;script id="usercentrics-cmp" src="https://web.cmp.usercentrics.eu/ui/loader.js"
         data-settings-id="YOUR_SETTINGS_ID" async&gt;&lt;/script&gt;</code></pre>
             </div>
 
-            <h2>Step 3: Usercentrics Admin UI</h2>
-            <p>In the Consent or Pay settings of your configuration:</p>
+            <h2>3. Usercentrics Admin UI</h2>
+            <p>Consent or Pay settings:</p>
             <table>
-                <tr><th>Setting</th><th>Value</th><th>Why</th></tr>
-                <tr><td>Reject and Subscribe URL</td><td>Any page on your site, for example your subscription page</td><td>The script opens Supertab checkout instead. The URL is only used if the script does not run.</td></tr>
-                <tr><td>Login URL</td><td>Any page on your site, for example your login page</td><td>The banner only shows "Log in" when a URL is set. The script opens Supertab login instead.</td></tr>
-                <tr><td>TCF string for subscribers</td><td>Your choice</td><td>Decides whether ads are shown to paying readers.</td></tr>
+                <tr><th>Setting</th><th>Value</th></tr>
+                <tr><td>Reject and Subscribe URL</td><td>Any page on your site. Only used if the script does not run.</td></tr>
+                <tr><td>Login URL</td><td>Any page on your site. Required: without it the banner shows no "Log in" link.</td></tr>
+                <tr><td>TCF string for subscribers</td><td>On: ads with a TCF string for paying readers. Off: no TCF string.</td></tr>
             </table>
-            <p>Decide with your privacy team how Supertab appears in your service list, since it runs for readers who rejected consent.</p>
 
-            <h2>Step 4: Test</h2>
+            <h2>4. Test</h2>
             <ol>
-                <li>Open your page in a private window. The Consent or Pay banner shows.</li>
-                <li>Click "Reject and Subscribe". Sign up in the Supertab window and pay with the test card <code>4242 4242 4242 4242</code>, any future date, any CVC.</li>
-                <li>The banner closes. Reload the page: it stays hidden.</li>
-                <li>In a second browser, click "Log in" in the banner and use the same Supertab account. The banner closes there too.</li>
+                <li>Private window: the banner shows.</li>
+                <li>"Reject and Subscribe" → sign up in the Supertab window → card <code>4242 4242 4242 4242</code>, any future date, any CVC.</li>
+                <li>Banner closes. Reload: banner stays hidden.</li>
+                <li>Second browser: "Log in" in the banner with the same Supertab account → banner closes.</li>
             </ol>
-            <p class="note">See it working on the <a href="index.html">demo page</a>.</p>
 
-            <h2>What the script does</h2>
+            <h2>Behaviour</h2>
             <table>
-                <tr><th>Moment</th><th>What happens</th></tr>
-                <tr><td>Page load</td><td>If this browser has active Supertab access, the banner is not shown.</td></tr>
-                <tr><td>"Reject and Subscribe"</td><td>Supertab checkout opens on top of the page. The reader stays on the article.</td></tr>
-                <tr><td>Payment completed</td><td>The banner records the rejection of consent, closes, and the access is stored in the browser.</td></tr>
-                <tr><td>"Log in"</td><td>Supertab login opens. With active access, the banner closes.</td></tr>
-                <tr><td>Later visits</td><td>The script checks the access with Supertab in the background and shows the banner again when it has ended.</td></tr>
-                <tr><td>Readers who accept</td><td>Supertab is never loaded for them.</td></tr>
+                <tr><th>Trigger</th><th>Action</th></tr>
+                <tr><td>Page load, access cached</td><td>Sets <code>UC_UI_SUPPRESS_CMP_DISPLAY = true</code> before the CMP loads.</td></tr>
+                <tr><td>Click "Reject and Subscribe"</td><td>Blocks the CMP redirect, closes the banner, opens Supertab checkout (<code>createPurchase</code>).</td></tr>
+                <tr><td>Purchase completed</td><td><code>__ucCmp.denyAllConsents()</code>, stores the entitlement in localStorage (<code>ucSupertabEntitlement</code>).</td></tr>
+                <tr><td>Purchase abandoned</td><td><code>__ucCmp.showFirstLayer()</code>.</td></tr>
+                <tr><td>Click "Log in"</td><td>Supertab login (<code>auth.start</code>), then <code>checkEntitlement</code>. Access: as purchase completed.</td></tr>
+                <tr><td>Later page loads</td><td>Re-checks the entitlement with Supertab (default every 60 minutes). Expired: clears the cache, shows the banner.</td></tr>
+                <tr><td>Script fails</td><td>Falls back to the Supertab hosted checkout URL.</td></tr>
             </table>
+            <p>Supertab.js is only loaded after a click on Subscribe or Log in, or when access is cached.</p>
 
             <h2>Options</h2>
             <table>
-                <tr><th>Attribute</th><th>Required</th><th>What it does</th></tr>
-                <tr><td><code>data-client-id</code></td><td>Yes</td><td>Supertab Website client ID, test or live.</td></tr>
-                <tr><td><code>data-offering-id</code></td><td>Yes</td><td>The offering sold from the banner.</td></tr>
-                <tr><td><code>data-merchant-name</code></td><td>No</td><td>Name shown in the Supertab checkout.</td></tr>
-                <tr><td><code>data-recheck-minutes</code></td><td>No</td><td>How often access is re-checked with Supertab. Default 60.</td></tr>
-                <tr><td><code>data-debug</code></td><td>No</td><td><code>true</code> writes each step to the browser console.</td></tr>
+                <tr><th>Attribute</th><th>Default</th><th></th></tr>
+                <tr><td><code>data-client-id</code></td><td>required</td><td>Supertab Website client ID</td></tr>
+                <tr><td><code>data-offering-id</code></td><td>required</td><td>Offering sold from the banner</td></tr>
+                <tr><td><code>data-merchant-name</code></td><td>none</td><td>Name in the Supertab checkout</td></tr>
+                <tr><td><code>data-recheck-minutes</code></td><td>60</td><td>Entitlement re-check interval</td></tr>
+                <tr><td><code>data-debug</code></td><td>false</td><td>Console logging</td></tr>
             </table>
 
-            <h3>For developers: react to access</h3>
-            <p>The script sends a <code>ucSupertab</code> event when access changes, for example to hide ad slots or unlock content.</p>
+            <h2>Events</h2>
             <div class="codebox">
                 <button class="btn copy" onclick="copyCode(this)">Copy</button>
 <pre><code>window.addEventListener('ucSupertab', function (e) {
   // e.detail.type: access | revoked | abandoned | no-access | error
-  if (e.detail.type === 'access') {
-    // hide ad slots, unlock content
-  }
 });
-
-// Current state at any time:
-ucSupertab.getEntitlement();  // { contentKey, expires, ... } or null</code></pre>
+ucSupertab.getEntitlement();  // { contentKey, expires, ... } or null
+ucSupertab.subscribe();       // open checkout from your own button
+ucSupertab.login();           // open Supertab login from your own link</code></pre>
             </div>
 
-            <h2>Known limits</h2>
+            <h2>Limits</h2>
             <ul>
-                <li>Access is stored in the browser, so a technical user can fake it, as with any cookie-based Consent or Pay setup.</li>
-                <li>One Supertab Website covers one domain. Several domains need one Website each.</li>
-                <li>Supertab webhooks are not needed for the banner. Use them only to sync purchases into your own systems, which needs a server.</li>
-                <li>Test version: the script is hosted on a demo site and is not a supported Usercentrics product.</li>
+                <li>The entitlement is cached client-side and can be faked. A server-side check needs the Supertab Merchant API.</li>
+                <li>One Supertab Website per domain.</li>
+                <li>Click handling depends on the banner element IDs <code>uc-cop-subscribe-button</code> and <code>cop-login-link</code>.</li>
+                <li>Supertab webhooks are not needed. Use them only to sync purchases into your own systems (server endpoint required).</li>
             </ul>
+
+            <h2>Native option: payment popup in the CMP (not available today)</h2>
+            <p>Better than the script: no dependency on banner element IDs, no blocked redirect, no extra script tag. The CMP would open the payment provider on top of the banner. Required in the Admin UI, Consent or Pay settings:</p>
+            <table>
+                <tr><th>Admin UI field</th><th>Values</th></tr>
+                <tr><td>Button action, "Reject and Subscribe"</td><td>Redirect URL | Payment provider</td></tr>
+                <tr><td>Button action, "Log in"</td><td>Redirect URL | Payment provider</td></tr>
+                <tr><td>Payment provider</td><td>Supertab (later: Piano, contentpass)</td></tr>
+                <tr><td>Supertab client ID</td><td><code>test_client.xxxx</code> or <code>client.xxxx</code></td></tr>
+                <tr><td>Supertab offering ID(s)</td><td>One or more <code>offering.xxxx</code>. More than one shows a choice in the popup.</td></tr>
+            </table>
+            <p>Required CMP behaviour: check the Supertab entitlement before showing the banner, record the rejection after a completed purchase, show the banner again when the entitlement ends.</p>
+            <p>Minimum alternative: a button action "Send event" that fires an event on click instead of redirecting. This script would then listen to that event instead of intercepting the click.</p>
         </div>
     </main>
 
