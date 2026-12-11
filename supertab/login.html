@@ -5,42 +5,61 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Log in - UC Daily</title>
 
-    <!-- Target for the CMP's "Log in" link in redirect mode. The banner is not shown on this page. -->
+    <!-- Login page: the banner is not shown here. Also the target of the banner's "Log in" link when JavaScript interception is not used. -->
     <script>var UC_UI_SUPPRESS_CMP_DISPLAY = true;</script>
     <script src="uc-supertab.js"
             data-client-id="test_client.55b17d66-91d7-446c-a949-06f6ab7316ec"
-            data-offering-id="offering.2ea17398-8408-438b-bc03-7b87338cfadd"
-            data-mode="redirect"
-            data-debug="true"></script>
+            data-offering-id="offering.2ea17398-8408-438b-bc03-7b87338cfadd"></script>
     <script src="https://web.cmp.usercentrics.eu/tcf/stub.js"></script>
     <script id="usercentrics-cmp" src="https://web.cmp.usercentrics.eu/ui/loader.js" data-settings-id="7EFOlAIKmt78Ob" async></script>
 
-    <style>
-        body { font-family: Arial, Helvetica, sans-serif; max-width: 400px; margin: 60px auto; padding: 0 16px; color: #222; }
-        nav a { margin-right: 12px; }
-        button { padding: 10px 16px; cursor: pointer; width: 100%; font-size: 14px; }
-        #msg { margin-top: 16px; font-size: 14px; }
-    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="demo.css">
 </head>
 <body>
-    <nav>
-        <a href="index.html">Supertab demo</a> |
-        <a href="login.html">Log in</a>
-    </nav>
+    <header class="masthead">
+        <div class="masthead-inner">
+            <a class="logo" href="index.html">UC <span>DAILY</span></a>
+            <nav>
+                <a href="index.html">Demo</a>
+                <a href="guide.html">Implementation guide</a>
+                <a href="../index.html">Consent or Pay demo</a>
+            </nav>
+        </div>
+    </header>
 
-    <h1>Already paid with Supertab?</h1>
-    <p>Log in with your Supertab account to get access without the consent banner on this browser.</p>
-    <button onclick="doLogin()">Log in with Supertab</button>
-    <div id="msg"></div>
+    <main class="page single">
+        <div class="card">
+            <h3>Already paid with Supertab?</h3>
+            <p>Log in with your Supertab account to read without the consent banner in this browser.</p>
+            <button class="btn primary" onclick="ucSupertab.login()">Log in with Supertab</button>
+            <p id="msg"></p>
+        </div>
+    </main>
 
     <script>
-    // The Supertab login popup needs a click, so this page shows a button instead of starting on load.
-    function doLogin() { ucSupertab.login(); }
+    // The Supertab login window needs a click, so this page shows a button instead of starting on load.
+
+    // Send the reader back to the page they came from: ?return_to=..., else the referring page on this site.
+    function returnUrl() {
+        var candidates = [new URLSearchParams(location.search).get('return_to'), document.referrer];
+        for (var i = 0; i < candidates.length; i++) {
+            if (!candidates[i]) continue;
+            try {
+                var u = new URL(candidates[i], location.href);
+                if (u.origin === location.origin && u.pathname !== location.pathname) return u.href;
+            } catch (e) { /* not a URL */ }
+        }
+        return 'index.html';
+    }
+    var backTo = returnUrl();
+
     window.addEventListener('ucSupertab', function (e) {
         var msg = document.getElementById('msg');
         if (e.detail.type === 'access') {
             msg.textContent = 'Access confirmed. Taking you back...';
-            setTimeout(function () { location.href = 'index.html'; }, 800);
+            setTimeout(function () { location.href = backTo; }, 800);
         } else if (e.detail.type === 'no-access') {
             msg.textContent = 'No active Supertab access found for this account.';
         } else if (e.detail.type === 'error') {
